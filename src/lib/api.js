@@ -210,8 +210,8 @@ export const updateStoreVisitStatus = (requestId, status) => {
   return api(`/system/store-visits/${requestId}?${q.toString()}`, 'PATCH', { status })
 }
 
-// CSV downloads need the session cookie, so fetch + blob, not a plain link.
-const downloadCsv = async (url, filename) => {
+// Downloads (CSV, PDF) need the session cookie, so fetch + blob, not a plain link.
+const downloadFile = async (url, filename) => {
   const res = await fetch(`${BASE_URL}${url}`, { credentials: 'include' })
   if (!res.ok) {
     await handleApiResponse(res)
@@ -229,7 +229,7 @@ const downloadCsv = async (url, filename) => {
 }
 
 export const exportStoreVisitsCsv = (filters = {}) =>
-  downloadCsv(`/system/store-visits/export.csv?${storeVisitQuery(filters).toString()}`, 'store_visits.csv')
+  downloadFile(`/system/store-visits/export.csv?${storeVisitQuery(filters).toString()}`, 'store_visits.csv')
 
 // ---------------- STORES ----------------
 export const listStores = () => api('/system/stores')
@@ -244,7 +244,7 @@ export const getStoreSync = () => api('/system/stores/sync')
 // Admin only -- runs the same kisna.com sync as the 02:00 IST job.
 export const runStoreSync = () => api('/system/stores/sync', 'POST')
 
-export const exportStoresCsv = () => downloadCsv('/system/stores/export.csv', 'stores.csv')
+export const exportStoresCsv = () => downloadFile('/system/stores/export.csv', 'stores.csv')
 
 // A rejected file comes back as 422 {ok: false, errors: [{row, error}]} --
 // returned as-is (not thrown) so the page can list every row error.
@@ -312,7 +312,7 @@ export const listWalletCustomers = ({ q = '', page = 1, limit = 20 } = {}) =>
   api(`/system/wallet/customers${walletQuery({ q, page, limit })}`)
 
 export const exportWalletCustomersCsv = (q = '') =>
-  downloadCsv(`/system/wallet/customers.csv${walletQuery({ q })}`, 'wallet_customers.csv')
+  downloadFile(`/system/wallet/customers.csv${walletQuery({ q })}`, 'wallet_customers.csv')
 
 export const listWalletCharges = ({ status = '', phone = '', page = 1, limit = 20 } = {}) =>
   api(`/system/wallet/charges${walletQuery({ status, phone, page, limit })}`)
@@ -338,3 +338,15 @@ export const createTopup = (amountRupees) =>
   api('/system/wallet/topup', 'POST', { amount_rupees: String(amountRupees) })
 
 export const listWalletInvoices = () => api('/system/wallet/invoices')
+
+// Proforma invoice: a quote the client's accounts team approves before paying a
+// top-up. The wallet numbers it, stores the PDF and emails it; nothing is charged.
+// {available: true, proforma_no, proforma_id, total_rupees, valid_until, emailed, quote}
+// or {available: false, reason}.
+export const createProforma = (amountRupees) =>
+  api('/system/wallet/proformas', 'POST', { amount_rupees: String(amountRupees) })
+
+export const listProformas = () => api('/system/wallet/proformas')
+
+export const downloadProformaPdf = (proformaId) =>
+  downloadFile(`/system/wallet/proformas/${encodeURIComponent(proformaId)}/pdf`, `${proformaId}.pdf`)

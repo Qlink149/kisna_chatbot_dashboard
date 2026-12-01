@@ -1,0 +1,160 @@
+import { useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
+import { Download, ReceiptText } from 'lucide-react'
+import { createProforma, downloadProformaPdf, listProformas, quoteTopup } from '@/lib/api'
+import { formatIST, formatRupees, isoToEpoch, TOPUP_MAX, TOPUP_MIN, topupProblem } from '@/lib/wallet'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Skeleton } from '@/components/ui/skeleton'
+import { ErrorBox, Section, Th } from './parts'
+import { useDebouncedValue } from './useDebouncedValue'
+
+// A proforma invoice is a quote the client's accounts team approves before paying
+// a top-up. The wallet service numbers it (PW0001/SNB/26-27), stores the PDF and
+// emails it from laksh@claraai.tech; nothing is charged. The amount follows the
+// top-up's rules and its total is exactly what that top-up will charge.
+export function ProformaCard() {
+  const queryClient = useQueryClient()
+  const [amount, setAmount] = useState('1000')
+  const [notice, setNotice] = useState('')
+  const [downloading, setDownloading] = useState('')
+  const debounced = useDebouncedValue(amount.trim(), 300)
+  const problem = topupProblem(debounced)
+  const typing = amount.trim() !== debounced
+
+  // Same query (and cache) as the top-up card: the proforma quotes that top-up.
+  const quote = useQuery({
+    queryKey: ['wallet', 'topup-quote', debounced],
+    queryFn: () => quoteTopup(debounced),
+    enabled: !problem,
+    staleTime: 60_000,
+    retry: false,
+  })
+  const list = useQuery({ queryKey: ['wallet', 'proformas'], queryFn: listProformas })
+
+  const create = useMutation({
+    mutationFn: () => createProforma(debounced),
+    onSuccess: res => {
+      if (!res?.available) {
+        setNotice(res?.reason || 'Proforma invoices aren’t available right now.')
+        return
+      }
+      setNotice('')
+      queryClient.invalidateQueries({ queryKey: ['wallet', 'proformas'] })
+      if (res.emailed) toast.success(`Proforma ${res.proforma_no} emailed to your billing email.`)
+      else toast(`Proforma ${res.proforma_no} created, but we couldn’t email it. Download it below.`)
+    },
+    onError: e => toast.error(e.message || 'Could not create the proforma invoice'),
+  })
+
+  const download = async proformaId => {
+    setDownloading(proformaId)
+    try {
+      await downloadProformaPdf(proformaId)
+    } catch (e) {
+      toast.error(e.message || 'Could not download the PDF')
+    } finally {
+      setDownloading('')
+    }
+  }
+
+  const q = quote.data
+  const ready = !problem && !typing && q && !quote.isFetching
+  const rows = list.data?.available ? list.data.rows || [] : []
+
+  let history
+  if (list.isError) history = <ErrorBox>{list.error?.message || 'Couldn’t load proforma invoices'}</ErrorBox>
+  else if (list.isLoading) history = <Skeleton className="h-16 w-full" />
+  else if (!list.data?.available) history = <p className="text-xs text-muted-foreground">Proforma invoices appear here once the wallet service provides them.</p>
+  else if (!rows.length) history = <p className="text-xs text-muted-foreground">No proforma invoices yet.</p>
+  else history = (
+    <div className="-mx-4 overflow-x-auto">
+      <table className="dashboard-table w-full text-sm">
+        <thead>
+          <tr className="border-b bg-[rgb(var(--mist-rgb)/0.6)]">
+            <Th>Proforma no.</Th><Th>Date</Th><Th right>Wallet credit</Th><Th right>Total payable</Th>
+            <Th>Valid until</Th><Th>Emailed</Th><Th>PDF</Th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border/50">
+          {rows.map(r => {
+            const emailed = isoToEpoch(r.emailed_at)
+            return (
+              <tr key={r.proforma_no}>
+                <td className="px-4 py-3 font-mono text-xs whitespace-nowrap">{r.proforma_no}</td>
+                <td className="px-4 py-3 cell-muted whitespace-nowrap text-xs">{formatIST(isoToEpoch(r.created_at), { withYear: true })}</td>
+                <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap">{formatRupees(r.credit_rupees)}</td>
+                <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap font-medium">{formatRupees(r.total_rupees)}</td>
+                <td className="px-4 py-3 cell-muted whitespace-nowrap text-xs">{formatIST(isoToEpoch(r.valid_until), { withYear: true })}</td>
+                <td className="px-4 py-3 cell-muted whitespace-nowrap text-xs">{emailed ? formatIST(emailed) : 'Not emailed'}</td>
+                <td className="px-4 py-3">
+                  <Button
+                    type="button" size="sm" variant="outline" className="h-7 gap-1 text-xs"
+                    disabled={downloading === r.proforma_id}
+                    onClick={() => download(r.proforma_id)}
+                  >
+                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                    {downloading === r.proforma_id ? 'Downloading…' : 'Download'}
+                  </Button>
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </div>
+  )
+
+  return (
+    <Section title="Proforma invoice" icon={ReceiptText}>
+      <div className="mb-4 grid gap-4 md:grid-cols-2">
+        <div className="space-y-2">
+          <label className="block text-xs font-medium" htmlFor="wallet-proforma-amount">Wallet credit (₹)</label>
+          <Input
+            id="wallet-proforma-amount"
+            inputMode="decimal"
+            value={amount}
+            onChange={e => { setAmount(e.target.value); setNotice('') }}
+            aria-invalid={Boolean(problem && !typing)}
+            className="max-w-48 bg-white"
+          />
+          <p className="text-xs text-muted-foreground">
+            For your accounts team&rsquo;s approval before you top up. We email it to your billing email.
+            From {formatRupees(TOPUP_MIN).replace('.00', '')} to {formatRupees(TOPUP_MAX).replace('.00', '')}.
+          </p>
+          {problem && !typing && <p className="text-xs text-red-700">{problem}</p>}
+        </div>
+
+        <div className="space-y-1.5 rounded-lg border border-border bg-muted/30 p-3">
+          {problem ? (
+            <p className="text-xs text-muted-foreground">Enter an amount to see the proforma total.</p>
+          ) : quote.isError ? (
+            <p className="text-xs text-red-700">{quote.error?.message || 'Couldn’t get a quote'}</p>
+          ) : !q || typing ? (
+            <Skeleton className="h-10 w-full" />
+          ) : (
+            <div className="flex justify-between gap-3 text-sm font-semibold">
+              <span>Total payable (incl. GST and gateway charges)</span>
+              <span className="tabular-nums">{formatRupees(q.total_rupees)}</span>
+            </div>
+          )}
+          <Button
+            type="button"
+            variant="outline"
+            className="mt-2 w-full"
+            disabled={!ready || create.isPending}
+            onClick={() => create.mutate()}
+          >
+            {create.isPending ? 'Generating…' : 'Generate proforma invoice'}
+          </Button>
+          {notice && <p className="text-xs text-muted-foreground">{notice}</p>}
+          <p className="text-[11px] text-muted-foreground">
+            Not a tax invoice and nothing is charged. Once approved, top up the same credit in Top up; the tax invoice is emailed on payment.
+          </p>
+        </div>
+      </div>
+      {history}
+    </Section>
+  )
+}
