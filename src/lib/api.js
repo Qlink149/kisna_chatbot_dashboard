@@ -334,8 +334,12 @@ export const quoteTopup = (amountRupees) =>
 
 // {available: true, razorpay_order_id, razorpay_key_id, amount_paise, quote}
 // or {available: false, reason}.
-export const createTopup = (amountRupees) =>
-  api('/system/wallet/topup', 'POST', { amount_rupees: String(amountRupees) })
+// proformaId: this top-up pays that proforma (its credit must be amountRupees).
+export const createTopup = (amountRupees, proformaId = null) =>
+  api('/system/wallet/topup', 'POST', {
+    amount_rupees: String(amountRupees),
+    ...(proformaId ? { proforma_id: proformaId } : {}),
+  })
 
 export const listWalletInvoices = () => api('/system/wallet/invoices')
 

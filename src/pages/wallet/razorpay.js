@@ -19,3 +19,20 @@ export function loadRazorpay() {
   })
   return loading
 }
+
+// Opens Checkout for an order the wallet created (createTopup's answer). The wallet
+// credits the balance (and marks a paid proforma) when Razorpay confirms the
+// payment, so the page updates a little after onPaid.
+export async function openCheckout(order, { description, onPaid, onDismiss }) {
+  const Razorpay = await loadRazorpay()
+  new Razorpay({
+    key: order.razorpay_key_id,
+    order_id: order.razorpay_order_id,
+    amount: order.amount_paise,
+    currency: 'INR',
+    name: 'Clara Wallet',
+    description,
+    handler: () => onPaid?.(),
+    modal: { ondismiss: () => onDismiss?.() },
+  }).open()
+}

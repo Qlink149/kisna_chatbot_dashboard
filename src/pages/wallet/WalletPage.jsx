@@ -124,7 +124,7 @@ export default function WalletPage() {
       <StatCards summary={summary} client={client} />
       <DailyChart client={client} />
       <TopupCard onPaid={onPaid} />
-      <ProformaCard />
+      <ProformaCard onPaid={onPaid} />
       <CustomersTable client={client} />
       {!client && <ChargesTable summary={summary} />}
       {!client && <BackfillCard backfill={summary.backfill} />}

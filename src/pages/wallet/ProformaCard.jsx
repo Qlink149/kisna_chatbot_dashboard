@@ -2,12 +2,13 @@ import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Download, ReceiptText } from 'lucide-react'
-import { createProforma, downloadProformaPdf, listProformas, quoteTopup } from '@/lib/api'
+import { createProforma, createTopup, downloadProformaPdf, listProformas, quoteTopup } from '@/lib/api'
 import { formatIST, formatRupees, isoToEpoch, TOPUP_MAX, TOPUP_MIN, topupProblem } from '@/lib/wallet'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ErrorBox, Section, Th } from './parts'
+import { openCheckout } from './razorpay'
 import { useDebouncedValue } from './useDebouncedValue'
 
 // 8-64 letters, digits or dashes: what the backend accepts as a request id.
@@ -20,7 +21,7 @@ function newRequestId() {
 // a top-up. The wallet service numbers it (PW0001/SNB/26-27), stores the PDF and
 // emails it from laksh@claraai.tech; nothing is charged. The amount follows the
 // top-up's rules and its total is exactly what that top-up will charge.
-export function ProformaCard() {
+export function ProformaCard({ onPaid }) {
   const queryClient = useQueryClient()
   const [amount, setAmount] = useState('1000')
   const [notice, setNotice] = useState('')
@@ -77,6 +78,42 @@ export function ProformaCard() {
     requestId.current = '' // a different amount is a different proforma
   }
 
+  // Paying a proforma: a top-up for exactly its credit, naming it, so the wallet
+  // links the payment and puts the proforma number on the tax invoice.
+  const [paying, setPaying] = useState('')
+  const refreshSoon = () => {
+    // The wallet marks it paid when Razorpay confirms, a few seconds after checkout.
+    for (const ms of [0, 5000, 15000]) {
+      setTimeout(() => queryClient.invalidateQueries({ queryKey: ['wallet', 'proformas'] }), ms)
+    }
+  }
+  const pay = async row => {
+    if (paying) return
+    setPaying(row.proforma_id)
+    try {
+      const credit = String(row.credit_rupees).split('.')[0]
+      const res = await createTopup(credit, row.proforma_id)
+      if (!res?.available) {
+        toast.error(res?.reason || 'Couldn’t start the payment.')
+        refreshSoon()
+        return
+      }
+      await openCheckout(res, {
+        description: `KISNA wallet top-up, proforma ${row.proforma_no}`,
+        onPaid: () => {
+          toast.success(`Payment received for ${row.proforma_no}. The tax invoice is emailed in a minute.`)
+          onPaid?.()
+          refreshSoon()
+        },
+        onDismiss: () => toast('Payment cancelled. Nothing was charged.'),
+      })
+    } catch (e) {
+      toast.error(e.message || 'Couldn’t start the payment')
+    } finally {
+      setPaying('')
+    }
+  }
+
   const download = async proformaId => {
     setDownloading(proformaId)
     try {
@@ -103,7 +140,7 @@ export function ProformaCard() {
         <thead>
           <tr className="border-b bg-[rgb(var(--mist-rgb)/0.6)]">
             <Th>Proforma no.</Th><Th>Date</Th><Th right>Wallet credit</Th><Th right>Total payable</Th>
-            <Th>Valid until</Th><Th>Emailed</Th><Th>PDF</Th>
+            <Th>Valid until</Th><Th>Emailed</Th><Th>PDF</Th><Th>Payment</Th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border/50">
@@ -126,6 +163,24 @@ export function ProformaCard() {
                     <Download className="h-3.5 w-3.5" aria-hidden="true" />
                     {downloading === r.proforma_id ? 'Downloading…' : 'Download'}
                   </Button>
+                </td>
+                <td className="px-4 py-3 whitespace-nowrap">
+                  {r.paid_at ? (
+                    <div className="text-xs">
+                      <div className="font-medium text-emerald-700">Paid {formatIST(isoToEpoch(r.paid_at))}</div>
+                      <div className="font-mono text-[11px] text-muted-foreground">
+                        {r.invoice_no ? `Tax invoice ${r.invoice_no}` : 'Tax invoice on its way'}
+                      </div>
+                    </div>
+                  ) : (
+                    <Button
+                      type="button" size="sm" className="h-7 text-xs"
+                      disabled={Boolean(paying)}
+                      onClick={() => pay(r)}
+                    >
+                      {paying === r.proforma_id ? 'Starting…' : `Pay ${formatRupees(r.total_rupees)}`}
+                    </Button>
+                  )}
                 </td>
               </tr>
             )
@@ -179,7 +234,7 @@ export function ProformaCard() {
           </Button>
           {notice && <p className="text-xs text-muted-foreground">{notice}</p>}
           <p className="text-[11px] text-muted-foreground">
-            Not a tax invoice and nothing is charged. Once approved, top up the same credit in Top up; the tax invoice is emailed on payment.
+            Not a tax invoice and nothing is charged. Once approved, click Pay on it below; the tax invoice is emailed on payment and names the proforma.
           </p>
         </div>
       </div>
