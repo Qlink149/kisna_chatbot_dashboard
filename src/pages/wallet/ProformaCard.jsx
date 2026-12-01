@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Download, ReceiptText } from 'lucide-react'
@@ -9,6 +9,12 @@ import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ErrorBox, Section, Th } from './parts'
 import { useDebouncedValue } from './useDebouncedValue'
+
+// 8-64 letters, digits or dashes: what the backend accepts as a request id.
+function newRequestId() {
+  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID()
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`
+}
 
 // A proforma invoice is a quote the client's accounts team approves before paying
 // a top-up. The wallet service numbers it (PW0001/SNB/26-27), stores the PDF and
@@ -33,20 +39,43 @@ export function ProformaCard() {
   })
   const list = useQuery({ queryKey: ['wallet', 'proformas'], queryFn: listProformas })
 
+  // One id per attempt, kept until a proforma is made: the wallet answers only after
+  // emailing it, so a slow answer can fail here while it was in fact made. Trying
+  // again with the same id returns that proforma instead of numbering a second one.
+  const requestId = useRef('')
+  const inFlight = useRef(false) // isPending only disables the button on the next render
   const create = useMutation({
-    mutationFn: () => createProforma(debounced),
+    mutationFn: () => {
+      requestId.current ||= newRequestId()
+      return createProforma(debounced, requestId.current)
+    },
     onSuccess: res => {
       if (!res?.available) {
         setNotice(res?.reason || 'Proforma invoices aren’t available right now.')
         return
       }
+      requestId.current = ''
       setNotice('')
-      queryClient.invalidateQueries({ queryKey: ['wallet', 'proformas'] })
-      if (res.emailed) toast.success(`Proforma ${res.proforma_no} emailed to your billing email.`)
-      else toast(`Proforma ${res.proforma_no} created, but we couldn’t email it. Download it below.`)
+      const total = formatRupees(res.total_rupees)
+      if (res.emailed) toast.success(`Proforma ${res.proforma_no} (${total}) emailed to your billing email.`)
+      else toast(`Proforma ${res.proforma_no} (${total}) created, but we couldn’t email it. Download it below.`)
     },
     onError: e => toast.error(e.message || 'Could not create the proforma invoice'),
+    onSettled: () => {
+      inFlight.current = false
+      queryClient.invalidateQueries({ queryKey: ['wallet', 'proformas'] })
+    },
   })
+  const generate = () => {
+    if (inFlight.current) return
+    inFlight.current = true
+    create.mutate()
+  }
+  const changeAmount = value => {
+    setAmount(value)
+    setNotice('')
+    requestId.current = '' // a different amount is a different proforma
+  }
 
   const download = async proformaId => {
     setDownloading(proformaId)
@@ -115,7 +144,7 @@ export function ProformaCard() {
             id="wallet-proforma-amount"
             inputMode="decimal"
             value={amount}
-            onChange={e => { setAmount(e.target.value); setNotice('') }}
+            onChange={e => changeAmount(e.target.value)}
             aria-invalid={Boolean(problem && !typing)}
             className="max-w-48 bg-white"
           />
@@ -144,7 +173,7 @@ export function ProformaCard() {
             variant="outline"
             className="mt-2 w-full"
             disabled={!ready || create.isPending}
-            onClick={() => create.mutate()}
+            onClick={generate}
           >
             {create.isPending ? 'Generating…' : 'Generate proforma invoice'}
           </Button>

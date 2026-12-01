@@ -343,8 +343,9 @@ export const listWalletInvoices = () => api('/system/wallet/invoices')
 // top-up. The wallet numbers it, stores the PDF and emails it; nothing is charged.
 // {available: true, proforma_no, proforma_id, total_rupees, valid_until, emailed, quote}
 // or {available: false, reason}.
-export const createProforma = (amountRupees) =>
-  api('/system/wallet/proformas', 'POST', { amount_rupees: String(amountRupees) })
+// requestId: one per attempt, sent again on a retry (see ProformaCard).
+export const createProforma = (amountRupees, requestId) =>
+  api('/system/wallet/proformas', 'POST', { amount_rupees: String(amountRupees), request_id: requestId })
 
 export const listProformas = () => api('/system/wallet/proformas')
 
