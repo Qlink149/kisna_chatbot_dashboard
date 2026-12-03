@@ -21,13 +21,13 @@ function newRequestId() {
 // a top-up. The wallet service numbers it (PW0001/SNB/26-27), stores the PDF and
 // emails it from laksh@claraai.tech; nothing is charged. The amount follows the
 // top-up's rules and its total is exactly what that top-up will charge.
-export function ProformaCard({ onPaid }) {
+export function ProformaCard({ onPaid, minRupees = TOPUP_MIN }) {
   const queryClient = useQueryClient()
   const [amount, setAmount] = useState('1000')
   const [notice, setNotice] = useState('')
   const [downloading, setDownloading] = useState('')
   const debounced = useDebouncedValue(amount.trim(), 300)
-  const problem = topupProblem(debounced)
+  const problem = topupProblem(debounced, minRupees)
   const typing = amount.trim() !== debounced
 
   // Same query (and cache) as the top-up card: the proforma quotes that top-up.
@@ -205,7 +205,7 @@ export function ProformaCard({ onPaid }) {
           />
           <p className="text-xs text-muted-foreground">
             For your accounts team&rsquo;s approval before you top up. We email it to your billing email.
-            From {formatRupees(TOPUP_MIN).replace('.00', '')} to {formatRupees(TOPUP_MAX).replace('.00', '')}.
+            From {formatRupees(minRupees).replace('.00', '')} to {formatRupees(TOPUP_MAX).replace('.00', '')}.
           </p>
           {problem && !typing && <p className="text-xs text-red-700">{problem}</p>}
         </div>

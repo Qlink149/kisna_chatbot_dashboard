@@ -14,6 +14,7 @@ import {
   relativeTime,
   runwayText,
   statusTotal,
+  topupMin,
   topupProblem,
   unconfirmedCount,
   walletStatusLabel,
@@ -71,6 +72,15 @@ test('status counts', () => {
   assert.equal(unconfirmedCount(by), 5)
   assert.equal(statusTotal(by), 21)
   assert.equal(unconfirmedCount(undefined), 0)
+})
+
+test('topupProblem follows the server minimum when it is lowered for a test', () => {
+  assert.equal(topupProblem('1', 1), '')
+  assert.match(topupProblem('0', 1), /smallest/)
+  assert.equal(topupMin({ topup_min_rupees: 1 }), 1)
+  assert.equal(topupMin({}), 100)
+  assert.equal(topupMin({ topup_min_rupees: 'x' }), 100)
+  assert.equal(topupMin({ topup_min_rupees: 0 }), 100)
 })
 
 test('topupProblem enforces ₹100 to ₹1,00,000', () => {

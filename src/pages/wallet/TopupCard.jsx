@@ -21,11 +21,11 @@ function Row({ label, value, strong = false }) {
 }
 
 // The payable total always comes from the server's quote; the browser never works it out.
-export function TopupCard({ onPaid }) {
+export function TopupCard({ onPaid, minRupees = TOPUP_MIN }) {
   const [amount, setAmount] = useState('1000')
   const [unavailable, setUnavailable] = useState('')
   const debounced = useDebouncedValue(amount.trim(), 300)
-  const problem = topupProblem(debounced)
+  const problem = topupProblem(debounced, minRupees)
   const typing = amount.trim() !== debounced
 
   const quote = useQuery({
@@ -84,7 +84,7 @@ export function TopupCard({ onPaid }) {
             ))}
           </div>
           <p className="text-xs text-muted-foreground">
-            From {formatRupees(TOPUP_MIN).replace('.00', '')} to {formatRupees(TOPUP_MAX).replace('.00', '')}.
+            From {formatRupees(minRupees).replace('.00', '')} to {formatRupees(TOPUP_MAX).replace('.00', '')}.
           </p>
           {problem && !typing && <p className="text-xs text-red-700">{problem}</p>}
         </div>

@@ -11,6 +11,7 @@ import { ErrorBox } from './parts'
 import { StatusStrip } from './StatusStrip'
 import { StatCards } from './StatCards'
 import { DailyChart } from './DailyChart'
+import { topupMin } from '@/lib/wallet'
 import { TopupCard } from './TopupCard'
 import { ProformaCard } from './ProformaCard'
 import { CustomersTable } from './CustomersTable'
@@ -123,8 +124,8 @@ export default function WalletPage() {
       <StatusStrip summary={summary} onRefresh={() => refresh.mutate()} refreshing={refresh.isPending} client={client} />
       <StatCards summary={summary} client={client} />
       <DailyChart client={client} />
-      <TopupCard onPaid={onPaid} />
-      <ProformaCard onPaid={onPaid} />
+      <TopupCard onPaid={onPaid} minRupees={topupMin(summary)} />
+      <ProformaCard onPaid={onPaid} minRupees={topupMin(summary)} />
       <CustomersTable client={client} />
       {!client && <ChargesTable summary={summary} />}
       {!client && <BackfillCard backfill={summary.backfill} />}
