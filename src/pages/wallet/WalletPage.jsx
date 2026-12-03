@@ -12,6 +12,7 @@ import { StatusStrip } from './StatusStrip'
 import { StatCards } from './StatCards'
 import { DailyChart } from './DailyChart'
 import { TopupCard } from './TopupCard'
+import { ProformaCard } from './ProformaCard'
 import { CustomersTable } from './CustomersTable'
 import { ChargesTable } from './ChargesTable'
 import { BackfillCard } from './BackfillCard'
@@ -123,6 +124,7 @@ export default function WalletPage() {
       <StatCards summary={summary} client={client} />
       <DailyChart client={client} />
       <TopupCard onPaid={onPaid} />
+      <ProformaCard onPaid={onPaid} />
       <CustomersTable client={client} />
       {!client && <ChargesTable summary={summary} />}
       {!client && <BackfillCard backfill={summary.backfill} />}

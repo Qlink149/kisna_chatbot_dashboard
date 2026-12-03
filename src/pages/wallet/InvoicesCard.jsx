@@ -36,7 +36,10 @@ export function InvoicesCard({ client = false }) {
               const gateway = Number(r.gateway_charges_rupees || 0)
               return (
                 <tr key={r.invoice_no}>
-                  <td className="px-4 py-3 font-mono text-xs whitespace-nowrap">{r.invoice_no}</td>
+                  <td className="px-4 py-3 font-mono text-xs whitespace-nowrap">
+                    <div>{r.invoice_no}</div>
+                    {r.proforma_no && <div className="text-[11px] text-muted-foreground">Against {r.proforma_no}</div>}
+                  </td>
                   <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap">{formatRupees(r.wallet_credit_rupees ?? r.taxable_rupees)}</td>
                   <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap">{formatRupees(r.gst_rupees)}</td>
                   <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap font-medium">{formatRupees(r.total_rupees)}</td>

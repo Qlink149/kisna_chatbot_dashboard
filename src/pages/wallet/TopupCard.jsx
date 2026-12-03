@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Section } from './parts'
-import { loadRazorpay } from './razorpay'
+import { openCheckout } from './razorpay'
 import { useDebouncedValue } from './useDebouncedValue'
 
 function Row({ label, value, strong = false }) {
@@ -45,21 +45,14 @@ export function TopupCard({ onPaid }) {
       }
       setUnavailable('')
       try {
-        const Razorpay = await loadRazorpay()
-        const checkout = new Razorpay({
-          key: res.razorpay_key_id,
-          order_id: res.razorpay_order_id,
-          amount: res.amount_paise,
-          currency: 'INR',
-          name: 'Clara Wallet',
+        await openCheckout(res, {
           description: 'KISNA wallet top-up',
-          handler: () => {
+          onPaid: () => {
             toast.success('Payment received. The balance updates in a minute.')
             onPaid?.()
           },
-          modal: { ondismiss: () => toast('Payment cancelled. Nothing was charged.') },
+          onDismiss: () => toast('Payment cancelled. Nothing was charged.'),
         })
-        checkout.open()
       } catch (e) {
         toast.error(e.message || 'Could not open the payment window')
       }
