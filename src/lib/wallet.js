@@ -101,13 +101,20 @@ export function statusTotal(byStatus) {
   return CHARGE_STATUSES.reduce((sum, s) => sum + (Number(byStatus?.[s]) || 0), 0)
 }
 
+// The smallest top-up the server accepts (summary.topup_min_rupees), ₹100 unless the
+// server says otherwise (it's lowered only to test real ₹1 payments).
+export function topupMin(summary) {
+  const n = Number(summary?.topup_min_rupees)
+  return Number.isInteger(n) && n >= 1 ? n : TOPUP_MIN
+}
+
 // The amount box -> a problem to show, or '' when it is fine to quote.
-export function topupProblem(raw) {
+export function topupProblem(raw, min = TOPUP_MIN) {
   const text = String(raw ?? '').trim()
   if (!text) return 'Enter an amount'
   if (!/^\d+(\.\d{1,2})?$/.test(text)) return 'Enter an amount in rupees, like 1000'
   const n = Number(text)
-  if (n < TOPUP_MIN) return `The smallest top-up is ${formatRupees(TOPUP_MIN)}`
+  if (n < min) return `The smallest top-up is ${formatRupees(min)}`
   if (n > TOPUP_MAX) return `The largest top-up is ${formatRupees(TOPUP_MAX)}`
   return ''
 }
