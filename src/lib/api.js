@@ -306,7 +306,9 @@ const walletQuery = (params = {}) => {
 
 export const getWalletSummary = () => api('/system/wallet/summary')
 
-export const getWalletDaily = (days = 30) => api(`/system/wallet/daily${walletQuery({ days })}`)
+// month ("2026-10"): every day of that month instead of the last `days` days.
+export const getWalletDaily = (days = 30, month = null) =>
+  api(`/system/wallet/daily${walletQuery(month ? { month } : { days })}`)
 
 export const listWalletCustomers = ({ q = '', page = 1, limit = 20 } = {}) =>
   api(`/system/wallet/customers${walletQuery({ q, page, limit })}`)

@@ -21,6 +21,14 @@ export function formatRupees(value) {
   return `₹${n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 }
 
+// Whole rupees without paise when there are none: ₹100, ₹1,00,000, ₹3.50.
+export function formatRupeesShort(value) {
+  const n = toNumber(value)
+  if (n === null) return '—'
+  const whole = Number.isInteger(n)
+  return `₹${n.toLocaleString('en-IN', { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 })}`
+}
+
 export function formatCount(value) {
   const n = toNumber(value)
   return n === null ? '—' : n.toLocaleString('en-IN')
@@ -47,6 +55,28 @@ export function formatDay(isoDate) {
   const [y, m, d] = isoDate.split('-').map(Number)
   if (!y || !m || !d) return isoDate
   return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-IN', { timeZone: 'UTC', day: 'numeric', month: 'short' })
+}
+
+// "2026-10" -> "October 2026" (the month filter).
+export function formatMonth(key) {
+  const [y, m] = String(key ?? '').split('-').map(Number)
+  if (!y || !m || m > 12) return String(key ?? '')
+  return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString('en-IN', { timeZone: 'UTC', month: 'long', year: 'numeric' })
+}
+
+// Epoch seconds or an ISO time (UTC when it has no zone) -> "7 Dec 2026", IST.
+export function formatDateIST(value) {
+  const epoch = typeof value === 'number' ? value : isoToEpoch(value)
+  if (!epoch) return '—'
+  return new Date(epoch * 1000).toLocaleDateString('en-IN', { timeZone: IST, day: 'numeric', month: 'short', year: 'numeric' })
+}
+
+// "2026-09-05" -> "5 Sep 2026".
+export function formatDate(isoDate) {
+  if (!isoDate) return ''
+  const [y, m, d] = String(isoDate).split('-').map(Number)
+  if (!y || !m || !d) return String(isoDate)
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-IN', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 // Seconds -> "45s", "12m", "3h 5m", "2d 4h".
@@ -114,8 +144,8 @@ export function topupProblem(raw, min = TOPUP_MIN) {
   if (!text) return 'Enter an amount'
   if (!/^\d+(\.\d{1,2})?$/.test(text)) return 'Enter an amount in rupees, like 1000'
   const n = Number(text)
-  if (n < min) return `The smallest top-up is ${formatRupees(min)}`
-  if (n > TOPUP_MAX) return `The largest top-up is ${formatRupees(TOPUP_MAX)}`
+  if (n < min) return `The smallest top-up is ${formatRupeesShort(min)}`
+  if (n > TOPUP_MAX) return `The largest top-up is ${formatRupeesShort(TOPUP_MAX)}`
   return ''
 }
 
@@ -165,8 +195,9 @@ export function debounce(fn, ms) {
   return wrapped
 }
 
-// "≈ 13 bundles (260 messages)" from the balance: how much chat the client
-// has left before the wallet pauses. Null when the balance isn't known.
+// "≈ 13 bundles left (up to 260 messages)" from the balance: how much chat the
+// client has left before the wallet pauses. "Up to": every new conversation opens
+// a whole bundle. Null when the balance isn't known.
 export function bundlesLeftText(balanceRupees, bundlePriceRupees, bundleSize) {
   const balance = Number(balanceRupees)
   const price = Number(bundlePriceRupees)
@@ -176,7 +207,7 @@ export function bundlesLeftText(balanceRupees, bundlePriceRupees, bundleSize) {
   const bundles = Math.floor(balance / price)
   if (bundles === 0) return 'less than 1 bundle left'
   const messages = bundles * size
-  return `≈ ${bundles.toLocaleString('en-IN')} bundle${bundles === 1 ? '' : 's'} left (${messages.toLocaleString('en-IN')} messages)`
+  return `≈ ${bundles.toLocaleString('en-IN')} bundle${bundles === 1 ? '' : 's'} left (up to ${messages.toLocaleString('en-IN')} messages)`
 }
 
 // "2026-11-18T07:25:33.851000" (UTC, from the wallet service) -> epoch seconds,

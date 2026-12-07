@@ -100,8 +100,8 @@ export function TopupCard({ onPaid, minRupees = TOPUP_MIN }) {
             <>
               <Row label="Wallet credit" value={q.base_rupees} />
               <Row label="GST 18%" value={q.gst_rupees} />
-              <Row label="Payment gateway fee" value={q.fee_rupees} />
-              <Row label="GST on fee" value={q.fee_gst_rupees} />
+              <Row label="Gateway charges" value={q.fee_rupees} />
+              <Row label="GST on gateway charges" value={q.fee_gst_rupees} />
               <Row label="Total payable" value={q.total_rupees} strong />
             </>
           )}
