@@ -49,7 +49,14 @@ export function StatusStrip({ summary, onRefresh, refreshing, client = false }) 
         </Button>
       </div>
 
-      {wallet.status === 'PAUSED' && (
+      {wallet.status === 'PAUSED' && summary.pause_grace_until && (
+        <Banner tone="amber">
+          {client
+            ? `Your balance is below ₹0. The assistant keeps replying until ${formatIST(summary.pause_grace_until, { withYear: true })}; please top up before then so it doesn't pause.`
+            : `Wallet at or below ₹0, but in the grace period until ${formatIST(summary.pause_grace_until, { withYear: true })}: the bot keeps replying and charges still go through. After that it pauses at ₹0.`}
+        </Banner>
+      )}
+      {wallet.status === 'PAUSED' && !summary.pause_grace_until && (
         <Banner tone="red">
           {client
             ? 'Your balance has run out, so the assistant has paused new conversations. Top up below to resume.'

@@ -21,7 +21,7 @@ function Card({ icon, label, value, lines }) {
 // usage from 1 Sep billed at go-live sits in its own days and months.
 const periodLines = (p, shadow) => [
   [
-    `${formatCount(p?.bundles)} bundles`,
+    `${formatCount(p?.bundles)} bundle${Number(p?.bundles) === 1 ? '' : 's'}`,
     p?.customers != null ? `${formatCount(p.customers)} customer${p.customers === 1 ? '' : 's'}` : null,
     p?.messages != null ? `${formatCount(p.messages)} messages` : null,
   ].filter(Boolean).join(' · '),
