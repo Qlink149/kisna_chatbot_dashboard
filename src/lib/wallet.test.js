@@ -15,7 +15,9 @@ import {
   runwayText,
   statusTotal,
   formatDate,
+  formatDateIST,
   formatMonth,
+  formatRupeesShort,
   topupMin,
   topupProblem,
   unconfirmedCount,
@@ -76,6 +78,16 @@ test('status counts', () => {
   assert.equal(unconfirmedCount(undefined), 0)
 })
 
+test('formatRupeesShort and formatDateIST', () => {
+  assert.equal(formatRupeesShort(100), '₹100')
+  assert.equal(formatRupeesShort('100000'), '₹1,00,000')
+  assert.equal(formatRupeesShort('3.5'), '₹3.50')
+  assert.match(topupProblem('99'), /₹100$/)
+  assert.match(formatDateIST('2026-12-07T06:50:14.926000'), /^7 Dec 2026$/)
+  assert.match(formatDateIST(1796627226), /^7 Dec 2026$/)
+  assert.equal(formatDateIST(null), '—')
+})
+
 test('formatMonth and formatDate', () => {
   assert.equal(formatMonth('2026-10'), 'October 2026')
   assert.equal(formatMonth('bad'), 'bad')
@@ -129,14 +141,14 @@ test('debounce only fires the last call', async () => {
 })
 
 test('bundlesLeftText turns the balance into bundles and messages', () => {
-  assert.equal(bundlesLeftText('46.50', '3.50', 20), '≈ 13 bundles left (260 messages)')
-  assert.equal(bundlesLeftText('3.50', '3.50', 20), '≈ 1 bundle left (20 messages)')
+  assert.equal(bundlesLeftText('46.50', '3.50', 20), '≈ 13 bundles left (up to 260 messages)')
+  assert.equal(bundlesLeftText('3.50', '3.50', 20), '≈ 1 bundle left (up to 20 messages)')
   assert.equal(bundlesLeftText('2.00', '3.50', 20), 'less than 1 bundle left')
   assert.equal(bundlesLeftText('-3.50', '3.50', 20), 'no bundles left')
   assert.equal(bundlesLeftText('0', '3.50', 20), 'no bundles left')
   assert.equal(bundlesLeftText(null, '3.50', 20), null)
   assert.equal(bundlesLeftText('100', '0', 20), null)
-  assert.equal(bundlesLeftText('100000', '3.50', 20), '≈ 28,571 bundles left (5,71,420 messages)')
+  assert.equal(bundlesLeftText('100000', '3.50', 20), '≈ 28,571 bundles left (up to 5,71,420 messages)')
 })
 
 test('isoToEpoch reads the wallet service timestamps as UTC', () => {

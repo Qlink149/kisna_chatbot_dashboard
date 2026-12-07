@@ -1,5 +1,5 @@
 import { CalendarDays, CalendarRange, Clock, Sigma, TrendingUp } from 'lucide-react'
-import { formatCount, formatDate, formatRupees, relativeTime, runwayText, unconfirmedCount } from '@/lib/wallet'
+import { formatCount, formatDate, formatDateIST, formatRupees, relativeTime, runwayText, unconfirmedCount } from '@/lib/wallet'
 
 function Card({ icon, label, value, lines }) {
   const Icon = icon
@@ -20,9 +20,11 @@ function Card({ icon, label, value, lines }) {
 // Every figure counts a bundle on the day it really opened: after go-live, the
 // usage from 1 Sep billed at go-live sits in its own days and months.
 const periodLines = (p, shadow) => [
-  p?.messages == null
-    ? `${formatCount(p?.bundles)} bundles`
-    : `${formatCount(p?.bundles)} bundles · ${formatCount(p.messages)} messages`,
+  [
+    `${formatCount(p?.bundles)} bundles`,
+    p?.customers != null ? `${formatCount(p.customers)} customer${p.customers === 1 ? '' : 's'}` : null,
+    p?.messages != null ? `${formatCount(p.messages)} messages` : null,
+  ].filter(Boolean).join(' · '),
   shadow ? 'What would be charged (shadow)' : null,
 ]
 
@@ -48,7 +50,9 @@ export function StatCards({ summary, client = false }) {
         value={formatRupees(total?.amount_rupees)}
         lines={[
           ...periodLines(total, shadow),
-          opening ? `Includes ${formatRupees(opening.amount_rupees)} for 1 Sep to go-live, charged once` : null,
+          opening
+            ? `Includes ${formatRupees(opening.amount_rupees)} for usage before billing started on ${formatDateIST(opening.applied_at)}, charged once`
+            : null,
         ]}
       />
       {!client && <Card

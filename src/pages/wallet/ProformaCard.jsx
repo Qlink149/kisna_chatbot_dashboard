@@ -152,7 +152,12 @@ export function ProformaCard({ onPaid, minRupees = TOPUP_MIN }) {
                 <td className="px-4 py-3 cell-muted whitespace-nowrap text-xs">{formatIST(isoToEpoch(r.created_at), { withYear: true })}</td>
                 <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap">{formatRupees(r.credit_rupees)}</td>
                 <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap font-medium">{formatRupees(r.total_rupees)}</td>
-                <td className="px-4 py-3 cell-muted whitespace-nowrap text-xs">{formatIST(isoToEpoch(r.valid_until), { withYear: true })}</td>
+                <td className="px-4 py-3 cell-muted whitespace-nowrap text-xs">
+                  <div>{formatIST(isoToEpoch(r.valid_until), { withYear: true })}</div>
+                  {!r.paid_at && isoToEpoch(r.valid_until) < Date.now() / 1000 && (
+                    <div className="text-[11px] font-medium text-amber-700">Expired: amounts may have changed</div>
+                  )}
+                </td>
                 <td className="px-4 py-3 cell-muted whitespace-nowrap text-xs">{emailed ? formatIST(emailed) : 'Not emailed'}</td>
                 <td className="px-4 py-3">
                   <Button
