@@ -20,6 +20,12 @@ export function StatusStrip({ summary, onRefresh, refreshing, client = false }) 
   const livePhones = summary.live_phones || []
   const liveTest = summary.mode === 'shadow' && livePhones.length > 0
   const bundlesLeft = bundlesLeftText(wallet.balance_rupees, summary.bundle_price_rupees, summary.bundle_size)
+  // After go-live the wallet can be below ₹0 while the bot keeps replying
+  // (WALLET_PAUSE_GRACE_UNTIL). Not when the outage cap has stopped new bundles
+  // (admins see that; the client is never sent it).
+  const grace = wallet.status === 'PAUSED' && Boolean(summary.pause_grace_until) && !summary.outage_cap_reached
+  const owed = Math.max(0, -(Number(wallet.balance_rupees) || 0))
+  const graceEnd = grace ? formatIST(summary.pause_grace_until, { withYear: true }) : ''
 
   return (
     <div className="mb-4 space-y-2">
@@ -37,9 +43,11 @@ export function StatusStrip({ summary, onRefresh, refreshing, client = false }) 
         )}
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-muted-foreground">{client ? 'Balance' : 'Wallet'}</span>
-          <Pill tone={STATUS_TONE[wallet.status]}>{walletStatusLabel(wallet.status)}</Pill>
+          {grace
+            ? <Pill tone="amber">Grace period</Pill>
+            : <Pill tone={STATUS_TONE[wallet.status]}>{walletStatusLabel(wallet.status)}</Pill>}
           <span className="text-sm font-semibold tabular-nums">{formatRupees(wallet.balance_rupees)}</span>
-          {bundlesLeft && <span className="text-muted-foreground">{bundlesLeft}</span>}
+          {bundlesLeft && !grace && <span className="text-muted-foreground">{bundlesLeft}</span>}
         </div>
         <span className="text-muted-foreground">
           Last updated {wallet.updated_at ? `${relativeTime(wallet.updated_at)} · ${formatIST(wallet.updated_at)}` : 'never'}
@@ -49,7 +57,14 @@ export function StatusStrip({ summary, onRefresh, refreshing, client = false }) 
         </Button>
       </div>
 
-      {wallet.status === 'PAUSED' && (
+      {grace && (
+        <Banner tone="amber">
+          {client
+            ? `Your balance is ${owed > 0 ? `${formatRupees(owed)} below ₹0` : '₹0'}. The assistant keeps replying until ${graceEnd}. Please top up ${owed > 0 ? `more than ${formatRupees(owed)}` : 'before then'} so it doesn't pause after that.`
+            : `Wallet ${owed > 0 ? `${formatRupees(owed)} below ₹0` : 'at ₹0'}, in the grace period until ${graceEnd}: the bot keeps replying and charges still go through. A top-up must exceed ${formatRupees(owed)} to resume; after the grace it pauses at ₹0.`}
+        </Banner>
+      )}
+      {wallet.status === 'PAUSED' && !grace && (
         <Banner tone="red">
           {client
             ? 'Your balance has run out, so the assistant has paused new conversations. Top up below to resume.'
@@ -59,7 +74,7 @@ export function StatusStrip({ summary, onRefresh, refreshing, client = false }) 
       {!client && summary.outage_cap_reached && (
         <Banner tone="red">New charges stopped: wallet not confirming.</Banner>
       )}
-      {summary.low_balance && (
+      {summary.low_balance && !grace && (
         <Banner tone="amber">
           Low balance: {formatRupees(wallet.balance_rupees)}. {runwayText(summary.runway_days)} at the current spend. Please top up.
         </Banner>
