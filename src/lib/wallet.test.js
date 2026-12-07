@@ -14,6 +14,8 @@ import {
   relativeTime,
   runwayText,
   statusTotal,
+  formatDate,
+  formatMonth,
   topupMin,
   topupProblem,
   unconfirmedCount,
@@ -72,6 +74,13 @@ test('status counts', () => {
   assert.equal(unconfirmedCount(by), 5)
   assert.equal(statusTotal(by), 21)
   assert.equal(unconfirmedCount(undefined), 0)
+})
+
+test('formatMonth and formatDate', () => {
+  assert.equal(formatMonth('2026-10'), 'October 2026')
+  assert.equal(formatMonth('bad'), 'bad')
+  assert.match(formatDate('2026-09-05'), /^5 Sept? 2026$/)
+  assert.equal(formatDate(''), '')
 })
 
 test('topupProblem follows the server minimum when it is lowered for a test', () => {

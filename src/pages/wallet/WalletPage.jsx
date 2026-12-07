@@ -123,7 +123,7 @@ export default function WalletPage() {
       )}
       <StatusStrip summary={summary} onRefresh={() => refresh.mutate()} refreshing={refresh.isPending} client={client} />
       <StatCards summary={summary} client={client} />
-      <DailyChart client={client} />
+      <DailyChart client={client} months={summary.months || []} />
       <ProformaCard onPaid={onPaid} minRupees={topupMin(summary)} />
       <TopupCard onPaid={onPaid} minRupees={topupMin(summary)} />
       <CustomersTable client={client} />

@@ -49,6 +49,21 @@ export function formatDay(isoDate) {
   return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-IN', { timeZone: 'UTC', day: 'numeric', month: 'short' })
 }
 
+// "2026-10" -> "October 2026" (the month filter).
+export function formatMonth(key) {
+  const [y, m] = String(key ?? '').split('-').map(Number)
+  if (!y || !m || m > 12) return String(key ?? '')
+  return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString('en-IN', { timeZone: 'UTC', month: 'long', year: 'numeric' })
+}
+
+// "2026-09-05" -> "5 Sep 2026".
+export function formatDate(isoDate) {
+  if (!isoDate) return ''
+  const [y, m, d] = String(isoDate).split('-').map(Number)
+  if (!y || !m || !d) return String(isoDate)
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-IN', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' })
+}
+
 // Seconds -> "45s", "12m", "3h 5m", "2d 4h".
 export function durationText(seconds) {
   const s = Math.max(0, Math.floor(seconds))
