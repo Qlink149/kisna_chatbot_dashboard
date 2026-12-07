@@ -18,7 +18,8 @@ const toNumber = value => {
 export function formatRupees(value) {
   const n = toNumber(value)
   if (n === null) return '—'
-  return `₹${n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  const text = Math.abs(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  return n < 0 ? `-₹${text}` : `₹${text}` // a wallet below ₹0 reads -₹13,114.50, not ₹-13,114.50
 }
 
 // Whole rupees without paise when there are none: ₹100, ₹1,00,000, ₹3.50.

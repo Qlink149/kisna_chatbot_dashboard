@@ -78,6 +78,12 @@ test('status counts', () => {
   assert.equal(unconfirmedCount(undefined), 0)
 })
 
+test('formatRupees puts the minus before the rupee sign', () => {
+  assert.equal(formatRupees('-13114.5'), '-₹13,114.50')
+  assert.equal(formatRupees('1210.72'), '₹1,210.72')
+  assert.equal(formatRupees(0), '₹0.00')
+})
+
 test('formatRupeesShort and formatDateIST', () => {
   assert.equal(formatRupeesShort(100), '₹100')
   assert.equal(formatRupeesShort('100000'), '₹1,00,000')
