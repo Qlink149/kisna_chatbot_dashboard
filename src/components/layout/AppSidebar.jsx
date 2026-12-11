@@ -92,7 +92,9 @@ export function AppSidebar() {
   const { toggleSidebar, state } = useSidebar()
   const { user } = useAuth()
   const collapsed = state === 'collapsed'
-  const visible = item => !item.feature || user?.features?.[item.feature] === true
+  const walletOnly = user?.features?.wallet_only === true
+  const visible = item =>
+    walletOnly ? item.to === '/wallet' : !item.feature || user?.features?.[item.feature] === true
 
   async function handleLogout() {
     try { await logout() } catch {}
@@ -133,7 +135,7 @@ export function AppSidebar() {
       {/* Nav */}
       <SidebarContent className={cn('', collapsed ? 'px-2' : 'px-3')}>
         <div className="space-y-6">
-          {navGroups.map(({ label, items }) => (
+          {navGroups.filter(({ items }) => items.some(visible)).map(({ label, items }) => (
             <div key={label}>
               {!collapsed && (
                 <p
@@ -171,8 +173,8 @@ export function AppSidebar() {
               <ShieldCheck className="h-3.5 w-3.5" style={{ color: 'var(--violet)' }} />
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-medium leading-none" style={{ color: 'var(--text)' }}>Admin</p>
-              <p className="text-[11px] mt-1 leading-none text-muted-foreground">Internal access</p>
+              <p className="text-xs font-medium leading-none" style={{ color: 'var(--text)' }}>{walletOnly ? 'Accounts' : 'Admin'}</p>
+              <p className="text-[11px] mt-1 leading-none text-muted-foreground">{walletOnly ? 'Wallet access' : 'Internal access'}</p>
             </div>
           </div>
         ) : (
@@ -180,7 +182,7 @@ export function AppSidebar() {
             <div
               className="flex h-8 w-8 items-center justify-center rounded-full"
               style={{ background: 'rgb(var(--violet-rgb) / 0.12)' }}
-              title="Admin"
+              title={walletOnly ? 'Accounts' : 'Admin'}
             >
               <ShieldCheck className="h-3.5 w-3.5" style={{ color: 'var(--violet)' }} />
             </div>
