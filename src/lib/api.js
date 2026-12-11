@@ -67,6 +67,7 @@ const apiUpload = async (url, formData) => {
 export const login = (data) => api('/system/auth/login', 'POST', data)
 export const logout = () => api('/system/auth/logout', 'POST')
 export const getMe = () => api('/system/auth/me')
+export const changePassword = (data) => api('/system/auth/change-password', 'POST', data)
 export const pingAPI = () => api('/system/ping')
 
 // ---------------- DASHBOARD ----------------
