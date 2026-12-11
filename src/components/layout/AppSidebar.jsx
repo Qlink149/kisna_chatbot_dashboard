@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { logout } from '@/lib/api'
 import { useAuth } from '@/context/AuthContext'
@@ -9,6 +10,7 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar'
 import { cn } from '@/lib/utils'
+import { ChangePasswordSheet } from '@/components/layout/ChangePasswordSheet'
 import {
   LayoutDashboard,
   Users,
@@ -17,6 +19,7 @@ import {
   Diamond,
   ShieldCheck,
   LogOut,
+  KeyRound,
   AlertTriangle,
   Phone,
   MapPin,
@@ -92,6 +95,7 @@ export function AppSidebar() {
   const { toggleSidebar, state } = useSidebar()
   const { user } = useAuth()
   const collapsed = state === 'collapsed'
+  const [passwordOpen, setPasswordOpen] = useState(false)
   const walletOnly = user?.features?.wallet_only === true
   const visible = item =>
     walletOnly ? item.to === '/wallet' : !item.feature || user?.features?.[item.feature] === true
@@ -190,6 +194,18 @@ export function AppSidebar() {
         )}
 
         <div className="space-y-1">
+          <button
+            onClick={() => setPasswordOpen(true)}
+            title={collapsed ? 'Change password' : undefined}
+            className={cn(
+              'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors nav-link-idle',
+              collapsed && 'justify-center px-2'
+            )}
+          >
+            <KeyRound className="nav-icon h-4 w-4" />
+            {!collapsed && <span>Change password</span>}
+          </button>
+
           {/* Logout button */}
           <button
             onClick={handleLogout}
@@ -220,6 +236,7 @@ export function AppSidebar() {
           </button>
         </div>
       </SidebarFooter>
+      <ChangePasswordSheet open={passwordOpen} onOpenChange={setPasswordOpen} />
     </Sidebar>
   )
 }
