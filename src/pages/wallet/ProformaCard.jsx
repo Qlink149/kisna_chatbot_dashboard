@@ -265,7 +265,7 @@ export function ProformaCard({ onPaid, minRupees = TOPUP_MIN, bank = false, canR
           {notice && <p className="text-xs text-muted-foreground">{notice}</p>}
           <p className="text-[11px] text-muted-foreground">
             {bank
-              ? 'Not a tax invoice. Pay it by bank transfer (NEFT/RTGS/IMPS) to the account printed on it, quoting the proforma number. Your wallet is credited and the tax invoice emailed once we receive the payment.'
+              ? 'Not a tax invoice. Pay it by bank transfer (NEFT/RTGS/IMPS), quoting the proforma number. Your wallet is credited and the tax invoice emailed once we receive the payment.'
               : 'Not a tax invoice and nothing is charged. Once approved, click Pay on it below; the tax invoice is emailed on payment and names the proforma.'}
           </p>
         </div>
