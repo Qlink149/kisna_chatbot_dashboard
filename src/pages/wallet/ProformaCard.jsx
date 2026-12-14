@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Download, ReceiptText } from 'lucide-react'
+import { Download, Landmark, ReceiptText } from 'lucide-react'
 import { createProforma, createTopup, downloadProformaPdf, listProformas, quoteTopup } from '@/lib/api'
 import { formatIST, formatRupees, isoToEpoch, TOPUP_MAX, TOPUP_MIN, topupProblem } from '@/lib/wallet'
 import { Button } from '@/components/ui/button'
@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ErrorBox, Section, Th } from './parts'
 import { openCheckout } from './razorpay'
+import { BankPaymentSheet } from './BankPaymentSheet'
 import { useDebouncedValue } from './useDebouncedValue'
 
 // 8-64 letters, digits or dashes: what the backend accepts as a request id.
@@ -21,8 +22,13 @@ function newRequestId() {
 // a top-up. The wallet service numbers it (PW0001/SNB/26-27), stores the PDF and
 // emails it from laksh@claraai.tech; nothing is charged. The amount follows the
 // top-up's rules and its total is exactly what that top-up will charge.
-export function ProformaCard({ onPaid, minRupees = TOPUP_MIN }) {
+//
+// bank (WALLET_PAYMENT_MODE=bank): the client pays by bank transfer, so the total is
+// the credit + 18% GST (no gateway charges) and there is no Pay button. A Clara admin
+// (canRecordBank) records the transfer; the wallet then credits and emails the invoice.
+export function ProformaCard({ onPaid, minRupees = TOPUP_MIN, bank = false, canRecordBank = false }) {
   const queryClient = useQueryClient()
+  const [recording, setRecording] = useState(null)
   const [amount, setAmount] = useState('1000')
   const [notice, setNotice] = useState('')
   const [downloading, setDownloading] = useState('')
@@ -172,11 +178,30 @@ export function ProformaCard({ onPaid, minRupees = TOPUP_MIN }) {
                 <td className="px-4 py-3 whitespace-nowrap">
                   {r.paid_at ? (
                     <div className="text-xs">
-                      <div className="font-medium text-emerald-700">Paid {formatIST(isoToEpoch(r.paid_at))}</div>
+                      <div className="font-medium text-emerald-700">
+                        Paid{r.payment_mode === 'BANK' ? ' by bank' : ''} {formatIST(isoToEpoch(r.paid_at))}
+                      </div>
                       <div className="font-mono text-[11px] text-muted-foreground">
                         {r.invoice_no ? `Tax invoice ${r.invoice_no}` : 'Tax invoice on its way'}
                       </div>
                     </div>
+                  ) : r.payment_mode === 'BANK' ? (
+                    canRecordBank ? (
+                      <Button
+                        type="button" size="sm" variant="outline" className="h-7 gap-1 text-xs"
+                        onClick={() => setRecording(r)}
+                      >
+                        <Landmark className="h-3.5 w-3.5" aria-hidden="true" />
+                        Mark paid by bank
+                      </Button>
+                    ) : (
+                      <div className="text-xs">
+                        <div className="font-medium">Pay by bank transfer</div>
+                        <div className="text-[11px] text-muted-foreground">Quote {r.proforma_no}</div>
+                      </div>
+                    )
+                  ) : bank ? (
+                    <span className="text-xs text-muted-foreground">Online payment is off</span>
                   ) : (
                     <Button
                       type="button" size="sm" className="h-7 text-xs"
@@ -224,7 +249,7 @@ export function ProformaCard({ onPaid, minRupees = TOPUP_MIN }) {
             <Skeleton className="h-10 w-full" />
           ) : (
             <div className="flex justify-between gap-3 text-sm font-semibold">
-              <span>Total payable (incl. GST and gateway charges)</span>
+              <span>{bank ? 'Total payable (incl. 18% GST)' : 'Total payable (incl. GST and gateway charges)'}</span>
               <span className="tabular-nums">{formatRupees(q.total_rupees)}</span>
             </div>
           )}
@@ -239,11 +264,20 @@ export function ProformaCard({ onPaid, minRupees = TOPUP_MIN }) {
           </Button>
           {notice && <p className="text-xs text-muted-foreground">{notice}</p>}
           <p className="text-[11px] text-muted-foreground">
-            Not a tax invoice and nothing is charged. Once approved, click Pay on it below; the tax invoice is emailed on payment and names the proforma.
+            {bank
+              ? 'Not a tax invoice. Pay it by bank transfer (NEFT/RTGS/IMPS) to the account printed on it, quoting the proforma number. Your wallet is credited and the tax invoice emailed once we receive the payment.'
+              : 'Not a tax invoice and nothing is charged. Once approved, click Pay on it below; the tax invoice is emailed on payment and names the proforma.'}
           </p>
         </div>
       </div>
       {history}
+      {canRecordBank && (
+        <BankPaymentSheet
+          proforma={recording}
+          onOpenChange={next => { if (!next) setRecording(null) }}
+          onRecorded={() => { onPaid?.(); queryClient.invalidateQueries({ queryKey: ['wallet', 'proformas'] }) }}
+        />
+      )}
     </Section>
   )
 }
