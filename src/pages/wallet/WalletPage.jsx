@@ -134,7 +134,7 @@ export default function WalletPage() {
       <CustomersTable client={client} />
       {!client && <ChargesTable summary={summary} />}
       {!client && <BackfillCard backfill={summary.backfill} />}
-      <InvoicesCard client={client} />
+      <InvoicesCard client={client} bank={bank} />
       {!client && <SettingsCard summary={summary} />}
     </div>
   )

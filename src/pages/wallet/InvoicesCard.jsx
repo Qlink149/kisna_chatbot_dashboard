@@ -11,7 +11,7 @@ import { ErrorBox, Section, Th } from './parts'
 // charges added at checkout. The backend fills wallet_credit_rupees /
 // paid_rupees / gateway_charges_rupees for both kinds.
 // client: no internal storage path.
-export function InvoicesCard({ client = false }) {
+export function InvoicesCard({ client = false, bank = false }) {
   const { data, isLoading, isError, error } = useQuery({ queryKey: ['wallet', 'invoices'], queryFn: listWalletInvoices })
   // Newest first by date (numbers restart every financial year), then by number.
   const rows = data?.available
@@ -66,7 +66,9 @@ export function InvoicesCard({ client = false }) {
         </table>
       </div>
       <p className="mt-3 text-[11px] text-muted-foreground">
-        Each invoice is for the amount paid: wallet credit + gateway charges + 18% GST on both = invoice total. The payment reference is the one on your Razorpay receipt and bank statement.
+        {bank
+          ? 'Each invoice is for the amount paid: wallet credit + 18% GST = invoice total. Bank transfers show their bank reference (UTR); earlier online top-ups also include gateway charges and their Razorpay reference.'
+          : 'Each invoice is for the amount paid: wallet credit + gateway charges + 18% GST on both = invoice total. The payment reference is the one on your Razorpay receipt and bank statement.'}
       </p>
     </>
   )
