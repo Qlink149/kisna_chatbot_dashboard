@@ -56,7 +56,7 @@ export function InvoicesCard({ client = false, bank = false }) {
                       <div className="text-[11px] font-normal text-muted-foreground">Paid {formatRupees(paid)}</div>
                     )}
                   </td>
-                  <td className="px-4 py-3 font-mono text-[11px] text-muted-foreground whitespace-nowrap">{r.payment_id || '—'}</td>
+                  <td className="px-4 py-3 font-mono text-[11px] text-muted-foreground whitespace-nowrap">{r.payment_reference || r.payment_id || '—'}</td>
                   <td className="px-4 py-3 cell-muted whitespace-nowrap text-xs">{emailed ? formatIST(emailed) : 'Not emailed'}</td>
                   {!client && <td className="px-4 py-3 font-mono text-[11px] text-muted-foreground">{r.pdf_location || '—'}</td>}
                 </tr>
