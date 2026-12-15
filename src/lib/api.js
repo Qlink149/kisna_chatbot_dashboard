@@ -356,5 +356,11 @@ export const createProforma = (amountRupees, requestId) =>
 
 export const listProformas = () => api('/system/wallet/proformas')
 
+// Clara admins: the client's bank transfer for this proforma arrived.
+// body: {reference, received_on: 'YYYY-MM-DD', amount_received_rupees}
+// -> {recorded, already_recorded, proforma_no, invoice_no, balance_rupees, status} | {recorded: false, reason}
+export const recordBankPayment = (proformaId, body) =>
+  api(`/system/wallet/proformas/${encodeURIComponent(proformaId)}/bank-payment`, 'POST', body)
+
 export const downloadProformaPdf = (proformaId) =>
   downloadFile(`/system/wallet/proformas/${encodeURIComponent(proformaId)}/pdf`, `${proformaId}.pdf`)

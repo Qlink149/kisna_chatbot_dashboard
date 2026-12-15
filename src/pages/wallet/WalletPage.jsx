@@ -106,6 +106,9 @@ export default function WalletPage() {
     )
   }
 
+  // Paid by bank transfer against a proforma: no Razorpay, no top-up box.
+  const bank = summary.payment_mode === 'bank'
+
   return (
     <div>
       <PageHeader title="Wallet" description={description} action={viewToggle} />
@@ -126,12 +129,12 @@ export default function WalletPage() {
       <BillingInfo summary={summary} />
       <StatCards summary={summary} client={client} />
       <DailyChart client={client} months={summary.months || []} />
-      <ProformaCard onPaid={onPaid} minRupees={topupMin(summary)} />
-      <TopupCard onPaid={onPaid} minRupees={topupMin(summary)} />
+      <ProformaCard onPaid={onPaid} minRupees={topupMin(summary)} bank={bank} canRecordBank={isAdmin && !preview} />
+      {!bank && <TopupCard onPaid={onPaid} minRupees={topupMin(summary)} />}
       <CustomersTable client={client} />
       {!client && <ChargesTable summary={summary} />}
       {!client && <BackfillCard backfill={summary.backfill} />}
-      <InvoicesCard client={client} />
+      <InvoicesCard client={client} bank={bank} />
       {!client && <SettingsCard summary={summary} />}
     </div>
   )
